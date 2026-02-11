@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telos | ECP Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; color: #111827; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Transition Utilities */
+        .fade-enter { opacity: 0; transform: translateY(10px); }
+        .fade-enter-active { opacity: 1; transform: translateY(0); transition: opacity 0.4s ease, transform 0.4s ease; }
+        
+        .fade-scale-enter { opacity: 0; transform: scale(0.95); }
+        .fade-scale-enter-active { opacity: 1; transform: scale(1); transition: opacity 0.3s ease, transform 0.3s ease; }
+
+        /* Custom Card Styles */
+        .card { background: white; border: 1px solid #e5e7eb; border-radius: 0.75rem; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+        .card:hover { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        
+        /* Status Badges */
+        .badge-red { background-color: #fef2f2; color: #ef4444; border: 1px solid #fecaca; }
+        .badge-green { background-color: #ecfdf5; color: #10b981; border: 1px solid #a7f3d0; }
+        
+        /* Timeline Connector */
+        .timeline-line { position: absolute; left: 1.25rem; top: 2rem; bottom: -1rem; width: 2px; background-color: #e5e7eb; }
+
+        /* PDF Styles */
+        .pdf-page { width: 100%; aspect-ratio: 8.5/11; background: white; box-shadow: 0 10px 30px -10px rgba(0,0,0,0.2); padding: 3rem; font-size: 12px; line-height: 1.5; border: 1px solid #e5e7eb; }
+        .pdf-header { border-bottom: 2px solid #1e293b; padding-bottom: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-end; }
+        .pdf-label { font-weight: 700; text-transform: uppercase; color: #64748b; font-size: 10px; margin-bottom: 0.5rem; }
+        .pdf-value { font-size: 14px; color: #0f172a; }
+        .pdf-table th { text-align: left; padding: 0.75rem 0; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #64748b; font-size: 10px; text-transform: uppercase; }
+        .pdf-table td { padding: 1rem 0; border-bottom: 1px solid #f1f5f9; }
+        .pdf-total { font-size: 18px; font-weight: 700; text-align: right; padding-top: 1rem; color: #1e293b; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <div id="pdf-modal" class="fixed inset-0 bg-black/50 z-[100] hidden flex items-center justify-center p-8 backdrop-blur-sm transition-opacity">
+        <div class="bg-gray-100 rounded-xl overflow-hidden max-h-full flex flex-col w-full max-w-4xl relative shadow-2xl" id="pdf-content">
+            
+            <div class="bg-white border-b border-gray-200 p-4 flex justify-between items-center z-10">
+                <h3 class="font-bold flex items-center gap-2 text-gray-800">
+                    <i data-lucide="file-check" class="text-blue-600 w-5 h-5"></i> Generated Document Viewer
+                </h3>
+                <div class="flex gap-2">
+                    <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i> Download PDF
+                    </button>
+                    <button onclick="closePdf()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 p-2 rounded-lg transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-8 flex justify-center bg-gray-200/50">
+                
+                <div class="pdf-page font-sans relative">
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] rotate-45 text-6xl font-bold uppercase">
+                        Draft Copy
+                    </div>
+
+                    <div class="pdf-header">
+                        <div>
+                            <div class="text-2xl font-bold flex items-center gap-2 text-blue-600">
+                                <div class="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white text-sm font-black">T</div>
+                                TELOS
+                            </div>
+                            <div class="text-gray-500 mt-1 font-medium">Engineering Procurement Construction</div>
+                        </div>
+                        <div class="text-right font-mono text-gray-500">
+                            <div>DOC ID: <span class="text-black font-bold">VAR-2026-88</span></div>
+                            <div>DATE: <span class="text-black">11-FEB-2026</span></div>
+                            <div>STATUS: <span class="bg-yellow-100 text-yellow-800 px-1.5 rounded font-bold text-[10px]">PENDING APPROVAL</span></div>
+                        </div>
+                    </div>
+
+                    <div class="text-2xl font-bold text-gray-900 mb-8 tracking-tight">VARIATION ORDER REQUEST (VARAN)</div>
+
+                    <div class="grid grid-cols-2 gap-12 mb-8">
+                        <div>
+                            <div class="pdf-label">PROJECT</div>
+                            <div class="pdf-value font-semibold">Nahariya North Infrastructure Upgrade</div>
+                            <div class="text-xs text-gray-500 mt-1">Contract No. NHR-992-A</div>
+                        </div>
+                        <div>
+                            <div class="pdf-label">CLIENT</div>
+                            <div class="pdf-value font-semibold">Palgey Maim Ltd.</div>
+                            <div class="text-xs text-gray-500 mt-1">Attn: Chief Engineer</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-8">
+                        <div class="pdf-label">DESCRIPTION OF CHANGE / JUSTIFICATION</div>
+                        <div class="pdf-value leading-relaxed bg-gray-50 p-4 border border-gray-200 rounded text-justify">
+                            <b>Subject: Unforeseen Infrastructure Encounter (Legacy Telecom)</b><br><br>
+                            During execution of BoQ Item 02.04 (Trenching) in Sector B, field teams encountered undocumented underground telecom infrastructure identified as legacy "Bezeq" cables. 
+                            <br><br>
+                            To prevent damage to national infrastructure, mechanical excavation was immediately halted per safety regulations. The remaining excavation for this section was completed using manual labor (hand tools), significantly increasing the time and cost per cubic meter compared to the contracted mechanical rate.
+                            <br><br>
+                            <span class="italic text-gray-500 font-mono text-xs">Evidence Reference: Site Log #4092 (Y. Cohen), Geotagged Photos #IMG_9921-9924.</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-8">
+                        <div class="pdf-label">COST IMPACT ASSESSMENT</div>
+                        <table class="w-full pdf-table">
+                            <thead>
+                                <tr>
+                                    <th>Item Description</th>
+                                    <th class="text-right">Orig. Rate</th>
+                                    <th class="text-right">New Rate</th>
+                                    <th class="text-right">Qty</th>
+                                    <th class="text-right">Diff Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <div class="font-bold text-gray-900">Change of Method (Mech to Manual)</div>
+                                        <div class="text-gray-500 text-[10px] mono mt-0.5">REF: BoQ 02.04 vs 02.05 (Approx)</div>
+                                    </td>
+                                    <td class="text-right font-mono text-gray-500">₪45.00</td>
+                                    <td class="text-right font-mono font-bold">₪350.00</td>
+                                    <td class="text-right font-mono">~8 m³</td>
+                                    <td class="text-right font-mono font-bold text-gray-900">+₪2,440.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="pdf-total">TOTAL VARIATION AMOUNT: ₪2,440.00 <span class="text-xs font-normal text-gray-500">(excl. VAT)</span></div>
+                    </div>
+
+                    <div class="mt-16 pt-8 border-t border-gray-200 flex justify-between items-end">
+                        <div>
+                            <div class="pdf-label">SUBMITTED BY (TELOS SYSTEM)</div>
+                            <div class="font-mono text-gray-500 text-xs">AI_AGENT_IL_992 / 11:42:05</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="pdf-label">PROJECT MANAGER SIGNATURE</div>
+                            <div class="w-48 h-10 border-b border-gray-300 flex items-end justify-center relative">
+                                <span class="absolute bottom-2 text-gray-300 font-handwriting text-2xl rotate-[-5deg] opacity-50">Pending...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <nav class="bg-[#1e293b] h-14 flex items-center justify-between px-6 text-white shadow-md z-50 sticky top-0 relative">
+        
+        <div class="flex items-center gap-8">
+            <div class="flex items-center gap-3 font-bold text-lg tracking-tight">
+    <img src="telos-logo.png" alt="Telos Logo" class="w-8 h-8 object-contain">
+    
+    TELOS
+</div>
+            <div class="hidden md:flex gap-6 text-sm text-gray-400 font-medium">
+                <a href="#" class="text-white border-b-2 border-blue-500 py-4">Intercepts</a>
+                <a href="d.html" class="hover:text-white transition py-4">Digital Twin</a>
+                <a href="#" class="hover:text-white transition py-4">Performance</a>
+            </div>
+        </div>
+
+        <div class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center gap-3 opacity-90 hover:opacity-100 transition">
+            <img src="palgey-maim-logo.png" alt="Palgey Maim" class="h-8 w-auto object-contain">
+            
+            <span class="font-bold text-sm tracking-wider text-slate-200 border-l border-slate-600 pl-3 hidden md:block">
+                PALGEY MAIM
+            </span>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="relative hidden sm:block">
+                <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-2"></i>
+                <input type="text" placeholder="Search incidents..." class="bg-[#334155] border-none rounded-full py-1.5 pl-9 pr-4 text-sm text-gray-200 w-64 focus:ring-1 focus:ring-blue-500 outline-none transition">
+            </div>
+            <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold ring-2 ring-[#1e293b] ring-offset-2 ring-offset-blue-600 cursor-pointer">PM</div>
+        </div>
+    </nav>
+
+    <main class="flex-1 max-w-7xl mx-auto w-full p-8" id="app-container">
+        
+        <div id="view-dashboard" class="fade-enter-active">
+            <div class="mb-8">
+                <h1 class="text-2xl font-bold text-gray-900">My Incidents</h1>
+                <p class="text-gray-500 mt-1">Manage and resolve active supply chain & execution interruptions.</p>
+            </div>
+
+            <div class="card overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-6 py-3 grid grid-cols-12 gap-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <div class="col-span-5">Incident</div>
+                    <div class="col-span-3">Impact</div>
+                    <div class="col-span-2">Status</div>
+                    <div class="col-span-2 text-right">Action</div>
+                </div>
+
+                <div class="px-6 py-4 grid grid-cols-12 gap-4 items-center border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition group" onclick="loadIncidentDetails()">
+                    <div class="col-span-5 flex items-start gap-4">
+                        <div class="mt-1 w-2 h-2 rounded-full bg-blue-500 ring-4 ring-blue-50 animate-pulse"></div>
+                        <div>
+                            <div class="font-semibold text-gray-900 group-hover:text-blue-600 transition">Billing Leakage: Line 400</div>
+                            <div class="text-sm text-gray-500 mt-0.5">Classification Mismatch (Manual vs Mech) <span class="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-xs ml-2 mono border border-gray-200">ID-9022</span></div>
+                        </div>
+                    </div>
+                    <div class="col-span-3">
+                        <div class="font-bold text-green-600">₪2,400 recoverable</div>
+                        <div class="text-xs text-gray-400">Daily Loss Rate</div>
+                    </div>
+                    <div class="col-span-2">
+                        <span class="badge-red px-2 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1">
+                            Action Required
+                        </span>
+                    </div>
+                    <div class="col-span-2 text-right">
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-300 group-hover:text-blue-500 transition ml-auto"></i>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 grid grid-cols-12 gap-4 items-center opacity-60">
+                    <div class="col-span-5 flex items-start gap-4">
+                        <div class="mt-1 w-2 h-2 rounded-full bg-gray-300"></div>
+                        <div>
+                            <div class="font-semibold text-gray-700">Material Delay: Sector B</div>
+                            <div class="text-sm text-gray-500 mt-0.5">Supplier Lead Time Change <span class="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-xs ml-2 mono border border-gray-200">ID-8841</span></div>
+                        </div>
+                    </div>
+                    <div class="col-span-3">
+                        <div class="font-medium text-gray-500">Schedule Impact +2d</div>
+                    </div>
+                    <div class="col-span-2">
+                        <span class="bg-gray-100 text-gray-500 border border-gray-200 px-2 py-1 rounded-full text-xs font-medium">Monitoring</span>
+                    </div>
+                    <div class="col-span-2 text-right">
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-details" class="hidden">
+            <button onclick="backToDashboard()" class="text-sm text-gray-500 hover:text-blue-600 mb-4 flex items-center gap-1 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Dashboard
+            </button>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="col-span-2 card p-6 border-l-4 border-l-red-500 relative">
+                    <div class="absolute top-4 right-4 flex items-center gap-2">
+                         <span class="text-xs font-mono text-red-500 bg-red-50 px-2 py-1 rounded border border-red-100 flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3 h-3"></i> SLA: 24h
+                         </span>
+                    </div>
+                    <div class="text-xs font-bold text-red-500 uppercase tracking-wide mb-2">High Severity &bull; ID: 9022</div>
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">Billing Leakage: Line 400</h2>
+                    
+                    <div class="grid grid-cols-2 gap-8">
+                        <div>
+                            <div class="text-xs text-gray-500 uppercase font-semibold mb-1">Financial Impact</div>
+                            <div class="text-3xl font-bold text-gray-900">₪2,400 <span class="text-sm text-red-500 font-normal">At Risk</span></div>
+                            <div class="text-sm text-gray-500 mt-1 flex items-center gap-1">
+                                <i data-lucide="trending-down" class="w-4 h-4 text-red-500"></i>
+                                Unclaimed work vs. Actuals
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500 uppercase font-semibold mb-1">Operational Context</div>
+                            <ul class="text-sm text-gray-700 space-y-1">
+                                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-gray-400 rounded-full"></span> Site: <b>Nahariya North</b></li>
+                                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-gray-400 rounded-full"></span> Item: <b>02.04 Excavation</b></li>
+                                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 bg-gray-400 rounded-full"></span> Source: <b>Field Log #4092</b></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 flex gap-3">
+                        <button onclick="showOptions()" class="bg-[#0f172a] hover:bg-[#1e293b] text-white px-5 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition shadow-lg shadow-gray-200 transform hover:translate-y-[-1px]">
+                            Review Resolution Options <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                        <button class="bg-white border border-gray-300 text-gray-700 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-50 transition">
+                            Dismiss
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card p-6 bg-gray-50/50">
+                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-6 flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4"></i> Evidence Trail
+                    </h3>
+                    
+                    <div class="relative pl-2 space-y-8">
+                        <div class="relative z-10">
+                            <div class="absolute -left-[5px] top-1 w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-sm"></div>
+                            <div class="timeline-line"></div>
+                            <div class="ml-6">
+                                <div class="flex justify-between items-start">
+                                    <span class="font-bold text-sm text-gray-900">Field Report (WhatsApp)</span>
+                                    <span class="text-xs text-gray-400 mono">08:14</span>
+                                </div>
+                                <div class="mt-2 bg-white border border-gray-200 p-3 rounded text-xs text-gray-600 shadow-sm leading-relaxed">
+                                    "Yossi: Encountered Bezeq cable. Switched to <span class="bg-red-100 text-red-700 px-1 rounded font-bold">Manual Excavation</span>."
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative z-10">
+                            <div class="absolute -left-[5px] top-1 w-3 h-3 rounded-full bg-purple-500 border-2 border-white shadow-sm"></div>
+                            <div class="timeline-line"></div>
+                            <div class="ml-6">
+                                <div class="flex justify-between items-start">
+                                    <span class="font-bold text-sm text-gray-900">Contract Check (BoQ)</span>
+                                    <span class="text-xs text-gray-400 mono">08:14</span>
+                                </div>
+                                <div class="mt-2 bg-white border border-gray-200 p-3 rounded text-xs text-gray-600 shadow-sm leading-relaxed">
+                                    Item 02.04 defined as <span class="bg-gray-100 text-gray-700 px-1 rounded font-bold">Mechanical</span> (₪45/unit).
+                                </div>
+                            </div>
+                        </div>
+
+                         <div class="relative z-10">
+                            <div class="absolute -left-[5px] top-1 w-3 h-3 rounded-full bg-red-500 border-2 border-white shadow-sm"></div>
+                            <div class="ml-6">
+                                <div class="flex justify-between items-start">
+                                    <span class="font-bold text-sm text-red-600">Discrepancy Identified</span>
+                                    <span class="text-xs text-gray-400 mono">08:15</span>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1">
+                                    Cost gap detected. Manual work billed as Mechanical.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 flex gap-4 items-start">
+                <div class="mt-1 text-blue-600 bg-blue-100 p-2 rounded-full">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-blue-900">Operational Context Analysis</h4>
+                    <p class="text-sm text-blue-800 mt-1 leading-relaxed max-w-3xl">
+                        This incident correlates unstructured field data (Daily Logs) with structured contract data (BoQ).
+                        The <span class="font-semibold underline decoration-blue-300">Bezeq cable discovery</span> forces a method change that is billable under "Unforeseen Infrastructure" clauses. Failure to claim within 24h may result in revenue forfeiture.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-options" class="hidden">
+            <button onclick="backToDetails()" class="text-sm text-gray-500 hover:text-blue-600 mb-4 flex items-center gap-1 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Incident
+            </button>
+
+            <h2 class="text-xl font-bold text-gray-900 mb-6">Resolution Strategy</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="card p-6 border-t-4 border-t-red-500 hover:border-gray-300 transition relative opacity-70 hover:opacity-100 group">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded bg-red-100 text-red-600 flex items-center justify-center font-bold group-hover:bg-red-200 transition">A</div>
+                        <div>
+                            <div class="font-bold text-gray-900">Do Nothing</div>
+                            <div class="text-xs text-red-500 font-bold uppercase tracking-wide">Critical Loss</div>
+                        </div>
+                    </div>
+                    <div class="space-y-4 py-4 border-t border-gray-100">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Revenue Impact</span>
+                            <span class="font-mono font-bold text-gray-900">-₪2,400</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Admin Time</span>
+                            <span class="font-mono text-gray-900">None</span>
+                        </div>
+                    </div>
+                    <button class="w-full mt-4 border border-gray-200 text-gray-600 py-2 rounded text-sm font-medium hover:bg-gray-50 transition">Select</button>
+                </div>
+
+                <div class="card p-6 border-t-4 border-t-yellow-500 hover:border-gray-300 transition relative opacity-70 hover:opacity-100 group">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded bg-yellow-100 text-yellow-600 flex items-center justify-center font-bold group-hover:bg-yellow-200 transition">B</div>
+                        <div>
+                            <div class="font-bold text-gray-900">Manual Claim Later</div>
+                            <div class="text-xs text-yellow-600 font-bold uppercase tracking-wide">High Effort</div>
+                        </div>
+                    </div>
+                    <div class="space-y-4 py-4 border-t border-gray-100">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Revenue Impact</span>
+                            <span class="font-mono font-bold text-gray-900">Unknown</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Admin Time</span>
+                            <span class="font-mono text-gray-900">~2 Hours</span>
+                        </div>
+                    </div>
+                    <button class="w-full mt-4 border border-gray-200 text-gray-600 py-2 rounded text-sm font-medium hover:bg-gray-50 transition">Select</button>
+                </div>
+
+                <div class="card p-6 border-t-4 border-t-green-500 shadow-xl ring-1 ring-green-100 relative transform transition hover:scale-[1.02]">
+                    <div class="absolute top-0 right-0 bg-green-500 text-white text-[10px] font-bold px-2 py-1 rounded-bl shadow-sm">RECOMMENDED</div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded bg-green-100 text-green-600 flex items-center justify-center font-bold">C</div>
+                        <div>
+                            <div class="font-bold text-gray-900">Generate Change Set</div>
+                            <div class="text-xs text-green-600 font-bold uppercase tracking-wide">Optimal Path</div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 py-4 border-t border-gray-100">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Revenue Impact</span>
+                            <span class="font-mono font-bold text-green-600">+₪2,400</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-500">Admin Time</span>
+                            <span class="font-mono text-gray-900">Instant</span>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded text-xs text-green-800 leading-relaxed border border-green-100 flex gap-2">
+                            <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+                            <div>Auto-drafts "Varan" document citing "Unforeseen Infrastructure" and updates Budget Forecast.</div>
+                        </div>
+                    </div>
+                    <button onclick="executeResolution()" class="w-full mt-4 bg-[#0f172a] hover:bg-[#1e293b] text-white py-2.5 rounded text-sm font-medium transition shadow-md flex items-center justify-center gap-2">
+                        Generate & Execute
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-execution" class="hidden">
+            <h2 class="text-xl font-bold text-gray-900 mb-6">Executing Resolution...</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="col-span-2 bg-[#0f172a] rounded-xl p-6 shadow-2xl font-mono text-sm text-gray-300 relative overflow-hidden h-96 border border-gray-800">
+                    <div class="absolute top-0 left-0 w-full h-8 bg-[#1e293b] flex items-center px-4 gap-2 border-b border-gray-700">
+                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                        <span class="ml-2 text-xs text-gray-500">telos-cli — v2.4.0 — node-1</span>
+                    </div>
+                    
+                    <div class="mt-6 space-y-4 h-full overflow-y-auto pb-8" id="terminal-content">
+                        </div>
+                </div>
+
+                <div class="col-span-1 space-y-6 fade-enter opacity-0 transition-opacity duration-700 delay-200" id="success-panel">
+                    <div class="card p-6 border border-green-100 bg-green-50/50">
+                        <div class="flex items-center gap-2 mb-2 text-green-700 font-bold text-sm uppercase">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i> Impact Summary
+                        </div>
+                        <div class="text-gray-500 text-xs uppercase font-semibold">Total Revenue Recovered</div>
+                        <div class="text-4xl font-bold text-gray-900 mt-2 tracking-tight">₪2,400</div>
+                        <div class="mt-6 pt-6 border-t border-green-200">
+                            <div class="text-xs text-gray-500 uppercase font-semibold mb-2">Next Steps</div>
+                            <div class="flex items-center gap-2 text-sm text-green-800">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i> Monitoring enabled
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <button onclick="showPdf()" class="w-full bg-white border-2 border-blue-600 text-blue-600 py-3 rounded-lg text-sm font-bold hover:bg-blue-50 shadow-sm flex items-center justify-center gap-2 transition transform hover:scale-[1.01]">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> View Generated PDF
+                        </button>
+                        <button onclick="location.reload()" class="w-full bg-white border border-gray-200 text-gray-700 py-3 rounded-lg text-sm font-medium hover:bg-gray-50 shadow-sm transition">
+                            Return to Dashboard
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Init Icons
+        lucide.createIcons();
+
+        // --- PDF Modal Logic ---
+        function showPdf() {
+            const modal = document.getElementById('pdf-modal');
+            const content = document.getElementById('pdf-content');
+            
+            modal.classList.remove('hidden');
+            // Small delay to allow display:block to apply before opacity transition
+            setTimeout(() => {
+                content.classList.remove('fade-scale-enter');
+                content.classList.add('fade-scale-enter-active');
+            }, 10);
+            
+            lucide.createIcons();
+        }
+
+        function closePdf() {
+            const modal = document.getElementById('pdf-modal');
+            modal.classList.add('hidden');
+        }
+
+        // Close PDF on background click
+        document.getElementById('pdf-modal').addEventListener('click', function(e) {
+            if (e.target === this) closePdf();
+        });
+
+        // --- View Navigation ---
+        function loadIncidentDetails() {
+            transitionViews('view-dashboard', 'view-details');
+        }
+
+        function backToDashboard() {
+            transitionViews('view-details', 'view-dashboard');
+        }
+
+        function showOptions() {
+            transitionViews('view-details', 'view-options');
+        }
+
+        function backToDetails() {
+            transitionViews('view-options', 'view-details');
+        }
+
+        function executeResolution() {
+            transitionViews('view-options', 'view-execution');
+            runTerminalSequence();
+        }
+
+        function transitionViews(hideId, showId) {
+            const hideEl = document.getElementById(hideId);
+            const showEl = document.getElementById(showId);
+            
+            hideEl.classList.add('hidden');
+            showEl.classList.remove('hidden');
+            showEl.classList.add('fade-enter');
+            
+            setTimeout(() => {
+                showEl.classList.remove('fade-enter');
+                showEl.classList.add('fade-enter-active');
+            }, 10);
+            
+            lucide.createIcons();
+        }
+
+        // --- Terminal Simulation ---
+        async function runTerminalSequence() {
+            const term = document.getElementById('terminal-content');
+            term.innerHTML = ''; // Clear previous runs
+
+            const steps = [
+                { time: '09:14:01', src: 'TELOS CORE', status: 'INIT', msg: 'Initiating resolution workflow ID-9022...' },
+                { time: '09:14:02', src: 'DOC GEN', status: 'QUEUED', msg: 'Generating Variation Order (PDF)...', highlight: 'Reference: VAR-2026-88' },
+                { time: '09:14:04', src: 'ERP SYNC', status: 'QUEUED', msg: 'Syncing document to Priority ERP...', highlight: 'Project > Attachments > VAR-2026-88.pdf' },
+                { time: '09:14:05', src: 'NOTIFY', status: 'QUEUED', msg: 'Sending approval request to PM (Yossi)...', highlight: 'Channel: WhatsApp API' },
+                { time: '09:14:06', src: 'SYSTEM', status: 'SUCCESS', msg: '>> EXECUTION SUCCESSFUL. INCIDENT CLOSED.', bold: true, color: 'text-green-400' }
+            ];
+
+            for (let step of steps) {
+                await wait(800);
+                const div = document.createElement('div');
+                div.className = `flex gap-4 ${step.bold ? 'font-bold mt-4' : ''} ${step.color || ''}`;
+                
+                let html = `<span class="text-gray-500 w-16 flex-shrink-0">${step.time.split(' ')[0]}</span>`;
+                
+                if (step.status === 'SUCCESS') {
+                     html += `<span class="text-green-500">>></span> <span>${step.msg}</span>`;
+                } else {
+                    html += `
+                        <span class="w-20 text-blue-400 font-bold flex-shrink-0">${step.src}</span>
+                        <span class="text-gray-500 bg-gray-800 px-1 rounded text-xs py-0.5 h-fit font-mono">DONE</span>
+                        <div class="flex flex-col">
+                            <span>${step.msg}</span>
+                            ${step.highlight ? `<span class="text-indigo-400 text-xs mt-1 opacity-80 pl-2 border-l border-indigo-500/30">${step.highlight}</span>` : ''}
+                        </div>
+                    `;
+                }
+                
+                div.innerHTML = html;
+                term.appendChild(div);
+                term.scrollTop = term.scrollHeight; // Auto scroll
+            }
+
+            // Show success panel
+            const panel = document.getElementById('success-panel');
+            panel.classList.remove('opacity-0');
+            panel.classList.add('fade-enter-active');
+        }
+
+        function wait(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
